@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockLab — Gestor de Inventario Cloud</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">SL</span>
+      <div>
+        <h1>StockLab</h1>
+        <p class="brand-sub">Gestor de Inventario Cloud</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="db-status" class="pill pill-muted" title="Estado de MongoDB">BD: comprobando…</span>
+      <span id="health-status" class="pill pill-muted" title="Estado del servidor">API: …</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ Panel principal ============ -->
+    <section class="cards" aria-label="Resumen del inventario">
+      <article class="card">
+        <p class="card-label">Productos registrados</p>
+        <p class="card-value" id="kpi-products">—</p>
+        <p class="card-hint" id="kpi-units">— unidades en total</p>
+      </article>
+      <article class="card card-warn">
+        <p class="card-label">Existencias bajas</p>
+        <p class="card-value" id="kpi-low">—</p>
+        <p class="card-hint">quantity ≤ min_stock</p>
+      </article>
+      <article class="card card-accent">
+        <p class="card-label">Valor del inventario</p>
+        <p class="card-value" id="kpi-value">—</p>
+        <p class="card-hint">Σ quantity × unit_price</p>
+      </article>
+      <article class="card">
+        <p class="card-label">Peticiones de salud</p>
+        <p class="card-value" id="kpi-uptime">—</p>
+        <p class="card-hint" id="kpi-version">versión —</p>
+      </article>
+    </section>
+
+    <!-- ============ Gestión de productos ============ -->
+    <section class="panel" aria-label="Gestión de productos">
+      <header class="panel-head">
+        <h2>Productos</h2>
+        <div class="panel-actions">
+          <input type="search" id="search" class="input" placeholder="Buscar por nombre o SKU…"
+                 autocomplete="off" aria-label="Buscar productos" />
+          <label class="checkbox">
+            <input type="checkbox" id="filter-low" />
+            Solo stock bajo
+          </label>
+          <button class="btn btn-primary" id="btn-new">+ Nuevo producto</button>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table class="table" id="products-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>SKU</th>
+              <th class="num">Stock</th>
+              <th class="num">Mínimo</th>
+              <th class="num">Demanda/día</th>
+              <th class="num">Precio</th>
+              <th class="num">Valor</th>
+              <th class="right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="products-body">
+            <tr><td colspan="8" class="empty">Cargando productos…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-foot">
+        <span id="page-info" class="muted">—</span>
+        <div class="pager">
+          <button class="btn btn-ghost" id="btn-prev" disabled>Anterior</button>
+          <button class="btn btn-ghost" id="btn-next" disabled>Siguiente</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ============ Procesamiento intensivo ============ -->
+    <section class="panel" aria-label="Procesamiento intensivo">
+      <header class="panel-head">
+        <h2>Procesamiento intensivo (CPU)</h2>
+        <span class="muted">asyncio.to_thread() · el event loop sigue atendiendo peticiones</span>
+      </header>
+
+      <div class="analytics">
+        <div class="analytics-controls">
+          <label for="duration">Duración</label>
+          <select id="duration" class="input">
+            <option value="2">2 segundos</option>
+            <option value="4" selected>4 segundos</option>
+            <option value="6">6 segundos</option>
+            <option value="8">8 segundos (máximo)</option>
+          </select>
+          <button class="btn btn-primary" id="btn-cpu">Ejecutar cálculo</button>
+          <span class="muted" id="cpu-timer"></span>
+        </div>
+
+        <div class="progress" id="cpu-progress" hidden>
+          <div class="progress-bar"></div>
+        </div>
+
+        <dl class="metrics" id="cpu-result" hidden>
+          <div><dt>Estado</dt><dd id="cpu-status">—</dd></div>
+          <div><dt>Iteraciones</dt><dd id="cpu-iterations">—</dd></div>
+          <div><dt>Primos encontrados</dt><dd id="cpu-primes">—</dd></div>
+          <div><dt>Checksum</dt><dd id="cpu-checksum">—</dd></div>
+          <div><dt>Tiempo del cálculo</dt><dd id="cpu-elapsed">—</dd></div>
+          <div><dt>Hilo de ejecución</dt><dd id="cpu-thread">—</dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Modal de producto ============ -->
+  <dialog id="product-dialog" class="dialog">
+    <form method="dialog" id="product-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="dialog-title">Nuevo producto</h2>
+        <button type="button" class="btn btn-ghost" id="btn-cancel" aria-label="Cerrar">✕</button>
+      </header>
+
+      <div class="form-grid">
+        <label>Nombre *
+          <input class="input" name="name" required maxlength="120" />
+        </label>
+        <label>SKU *
+          <input class="input" name="sku" required maxlength="40" placeholder="Ej. KB-001" />
+        </label>
+        <label class="span-2">Descripción
+          <textarea class="input" name="description" rows="2" maxlength="500"></textarea>
+        </label>
+        <label>Existencias *
+          <input class="input" type="number" name="quantity" min="0" max="1000000" step="1" required />
+        </label>
+        <label>Stock mínimo
+          <input class="input" type="number" name="min_stock" min="0" max="1000000" step="1" value="0" />
+        </label>
+        <label>Demanda diaria
+          <input class="input" type="number" name="daily_demand" min="0" step="0.1" value="0" />
+        </label>
+        <label>Precio unitario *
+          <input class="input" type="number" name="unit_price" min="0" step="0.01" required />
+        </label>
+      </div>
+
+      <p class="form-error" id="form-error" hidden></p>
+
+      <footer class="dialog-foot">
+        <button type="button" class="btn btn-ghost" id="btn-close">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

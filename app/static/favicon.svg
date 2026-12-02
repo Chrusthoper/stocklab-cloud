@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="StockLab">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f81f7"/>
+      <stop offset="1" stop-color="#6f42c1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <path d="M18 26 32 18l14 8-14 8-14-8Z" fill="#fff" opacity=".95"/>
+  <path d="M18 34l14 8 14-8" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".8"/>
+  <path d="M18 41l14 8 14-8" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".55"/>
+</svg>
