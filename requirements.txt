@@ -1,18 +1,22 @@
-# StockLab — dependencias de ejecución
-# Versiones verificadas en Python 3.14.3 / Linux
+# StockLab — dependencias (runtime + pruebas)
+#
+# Versiones exactas verificadas con Python 3.14.3 / Linux x86_64.
+# La aplicación usa además MongoDB (Atlas o local); no es un paquete de Python.
+# Motor 3.7.1 es la última versión publicada: 3.8.0 solo existe sin liberar en
+# la rama master de GitHub (ver README, apartado 2).
+
+# --- Runtime ---------------------------------------------------------------
 fastapi==0.135.1
 uvicorn==0.38.0
 motor==3.7.1
 pymongo==4.20.2
 pydantic==2.12.5
 pydantic-settings==2.13.1
-python-dotenv==1.2.1
+python-dotenv==1.2.1          # lectura de .env desde pydantic-settings
+httpx==0.28.1                 # usado por scripts/demo_concurrency.py (HTTP real)
 
-# Cliente HTTP usado por scripts/demo_concurrency.py y la suite de pruebas
-httpx==0.28.1
-
-# Pruebas
+# --- Pruebas ---------------------------------------------------------------
 pytest==8.4.2
 pytest-asyncio==1.3.0
-mongomock-motor==0.0.36
-typing-extensions>=4.15.0
+mongomock-motor==0.0.36       # cliente Motor en memoria para tests sin BD
+typing-extensions==4.16.0     # requerido por mongomock-motor (importa Self)

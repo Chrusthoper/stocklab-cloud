@@ -42,10 +42,25 @@ Todo lo que muestra la interfaz proviene de la API real (`fetch()`); no hay dato
 | Pruebas | pytest + pytest-asyncio + mongomock-motor | 8.4.2 / 1.3.0 / 0.0.36 |
 | Frontend | HTML5, CSS3, JavaScript Vanilla | — |
 
-> Motor está en modo mantenimiento desde 2025 (MongoDB recomienda la API async de PyMongo para
+> **Motor está deprecado desde el 14/05/2025** (MongoDB recomienda la API async de PyMongo para
 > proyectos nuevos). Se mantiene aquí porque es un requisito explícito de la práctica; el código
 > está aislado en `app/db/mongodb.py`, de modo que migrar a `pymongo.AsyncMongoClient` solo afecta
-> a ese módulo.
+> a ese módulo. Calendario oficial: fin de vida el 14/05/2026 y solo correcciones críticas hasta el
+> 14/05/2027.
+
+### Compatibilidad de Motor con Python 3.14 (auditoría)
+
+| Comprobación | Resultado |
+|---|---|
+| Última versión publicada en PyPI | **3.7.1** (14/05/2025); `requires_python >=3.9`, classifiers hasta 3.13 |
+| ¿Existe Motor 3.8.0 instalable? | **No.** Ni en PyPI ni en las etiquetas/releases de GitHub; la rama `master` se identifica como `3.7.2.dev0` y su changelog titula «Motor 3.8.0» un apartado aún sin publicar |
+| Motor 3.7.1 sobre Python 3.14.3 | Funciona: suite completa (73 unitarias + 3 de integración), CRUD asíncrono real y **cero `DeprecationWarning`** con `-W error::DeprecationWarning` |
+| Motor `master` (3.7.2.dev0, el futuro 3.8.0) sobre 3.14.3 | También pasa la suite, pero instala desde Git (sin versión publicada ni hash de release): no es reproducible y añade código no liberado |
+
+Decisión: **se mantiene `motor==3.7.1`**. La actualización a 3.8.0 no es posible todavía sin
+depender de un snapshot de Git; cuando se publique, el cambio se limita a `requirements.txt` y una
+línea de versión en el README, porque la API `AsyncIOMotorClient` utilizada no cambia. Si en el
+futuro se migra a PyMongo async, `MongoManager` es el único punto a tocar.
 
 ---
 
@@ -360,12 +375,19 @@ Consecuencias:
 | `/api/health/db` | 200, latencia ≈ 0.6–0.8 ms (local) |
 | Demo de concurrencia | 9 sondeos de salud durante un cálculo de 4 s, latencias 7–23 ms |
 | Frontend | alta, edición, búsqueda, borrado con confirmación y tarea CPU verificados en navegador |
+| Motor 3.7.1 / Python 3.14.3 | suite completa y CRUD asíncrono sin avisos de deprecación |
+| Instalación limpia desde el tarball | venv nuevo + `pip install -r requirements.txt` + `pytest` verificado (ver informe de auditoría) |
 
 > **Pendiente de verificación con Atlas real:** este entorno no dispone de credenciales de Atlas.
 > Todas las pruebas de integración se ejecutaron contra una instancia **MongoDB 8.2.5 local**
 > (`mongodb://127.0.0.1:27017`), que usa el mismo protocolo y driver. Para cerrar esa verificación:
 > rellenar `MONGODB_URI` en `.env`, arrancar la app y ejecutar
 > `STOCKLAB_TEST_MONGODB_URI=... pytest -m integration -v` y `curl /api/health/db`.
+>
+> **Requisitos externos que debe aportar quien despliegue:** (1) Python ≥ 3.11; (2) una instancia de
+> MongoDB accesible — Atlas con usuario, contraseña y su IP en *Network Access*, o un `mongod`
+> local; (3) el archivo `.env` con `MONGODB_URI` (no se distribuye); (4) puerto libre para Uvicorn
+> (8000 por defecto). Nada más: no hay servicios del autor, rutas personales ni configuración oculta.
 
 ---
 
@@ -391,4 +413,9 @@ Consecuencias:
   usar `Decimal` o `bson.Decimal128`.
 - El cálculo intensivo está limitado por `CPU_TASK_MAX_SECONDS` (8 s por defecto); no hay cola ni
   cuota por usuario.
-- Motor está en mantenimiento: ver la nota del apartado 2.
+- **Motor está deprecado y sin versión 3.8.0 publicada**: fin de vida el 14/05/2026 (correcciones
+  críticas hasta 2027). La migración a `pymongo.AsyncMongoClient` afecta solo a `app/db/mongodb.py`.
+- La integración con **MongoDB Atlas** no se ha podido verificar con credenciales reales; sí con
+  MongoDB 8.2.5 local (mismo driver y protocolo). Ver el apartado 13.
+- `starlette` 1.10 emite un aviso al usar `TestClient` con `httpx` (sugiere `httpx2`). Es solo un
+  aviso de la suite de pruebas; no afecta a la aplicación.
